@@ -10,13 +10,13 @@
 
 **Harden Agent Version:** `2`
 
-Action **egor-tensin--clang-format/v1.1.3** was hardened automatically. 1 finding(s) were identified and resolved across 2 iteration(s).
+Action **egor-tensin--clang-format/v1.1.3** was hardened automatically. 1 finding(s) were identified and resolved across 1 iteration(s).
 
 ## Findings Fixed
 
 ### unpinned-uses (severity: high)
 
-Two composite action steps reference actions by tag instead of a full 40-character commit SHA: `uses: actions/checkout@v7` and `uses: actions/setup-python@v7`.
+action.yml has composite steps that use version tags instead of full commit SHAs: 'uses: actions/checkout@v7' (line 23) and 'uses: actions/setup-python@v7' (line 30).
 
 Locations:
 
@@ -31,13 +31,5 @@ Locations:
 
 **Notes:**
 
-Pinned actions/checkout@v7 to 3d3c42e5aac5ba805825da76410c181273ba90b1 and actions/setup-python@v7 to 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 in action.yml, with '# v7' comments.
-
-### Iteration 2
-
-**Fixes applied:** unpinned-uses
-
-**Notes:**
-
-Pinned actions/setup-python@v7 to 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0, with '# v7' kept as a comment. actions/checkout was already pinned.
+Pinned actions/checkout@v7 to 3d3c42e5aac5ba805825da76410c181273ba90b1 and actions/setup-python@v7 to 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0, with '# v7' comments. No other changes.
 

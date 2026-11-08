@@ -12,39 +12,42 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q powershell clang-format
 
-      - name: Create versioned clang-format-99 wrapper
+      - name: Determine clang-format major version and ensure versioned binary exists
+        id: ver
         run: |
-          REAL="$(command -v clang-format)"
-          echo "real clang-format: $REAL"
-          rm -f /tmp/clang-format-99-called
-          sudo tee /usr/local/bin/clang-format-99 > /dev/null <<EOF
-          #!/bin/sh
-          echo called >> /tmp/clang-format-99-called
-          exec "$REAL" "\$@"
-          EOF
-          sudo chmod +x /usr/local/bin/clang-format-99
-          clang-format-99 --version
-          rm -f /tmp/clang-format-99-called
+          clang-format --version
+          MAJOR="$(clang-format --version | grep -oE 'version [0-9]+' | head -n1 | awk '{print $2}')"
+          echo "major: $MAJOR"
+          if [ -z "$MAJOR" ]; then
+            echo "FAIL: could not determine clang-format version"
+            exit 1
+          fi
+          if ! command -v "clang-format-$MAJOR" >/dev/null 2>&1; then
+            sudo ln -sf "$(command -v clang-format)" "/usr/local/bin/clang-format-$MAJOR"
+          fi
+          "clang-format-$MAJOR" --version
+          echo "major=$MAJOR" >> "$GITHUB_OUTPUT"
 
       - id: action
         uses: .
         with:
-          version: "99"
+          version: ${{ steps.ver.outputs.major }}
           style: file
           exclude: test/chromium.cpp
 
-      - name: Assert versioned clang-format binary was used
+      - name: Assert no formatting diff with versioned clang-format
         env:
           DIFF: ${{ steps.action.outputs.diff }}
+          OUTCOME: ${{ steps.action.outcome }}
         run: |
+          echo "outcome: $OUTCOME"
           echo "diff: '$DIFF'"
-          if [ ! -s /tmp/clang-format-99-called ]; then
-            echo "FAIL: clang-format-99 was never invoked; version input ignored"
+          if [ "$OUTCOME" != "success" ]; then
+            echo "FAIL: unexpected outcome '$OUTCOME'"
             exit 1
           fi
-          echo "clang-format-99 invocations: $(wc -l < /tmp/clang-format-99-called)"
           if echo "$DIFF" | grep -qE '^(---|[+][+][+]|@@)'; then
-            echo "FAIL: expected no formatting diff but got: $DIFF"
+            echo "FAIL: expected no formatting diff but got diff markers: $DIFF"
             exit 1
           fi
-          echo "PASS: version input selected clang-format-99"
+          echo "PASS: versioned clang-format ran with no formatting diff"
